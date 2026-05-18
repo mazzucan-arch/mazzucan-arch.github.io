@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHOSCE — UCSD PAE OSCE Simulator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.33.0/dist/tabler-icons.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --c-bg: #f7f8fa;
+    --c-surface: #ffffff;
+    --c-border: rgba(0,0,0,0.08);
+    --c-border-mid: rgba(0,0,0,0.14);
+    --c-text: #111318;
+    --c-muted: #6b7280;
+    --c-hint: #9ca3af;
+    --c-blue: #185FA5;
+    --c-blue-bg: #E6F1FB;
+    --c-blue-border: #85B7EB;
+    --c-blue-text: #0C447C;
+    --c-green: #3B6D11;
+    --c-green-bg: #EAF3DE;
+    --c-green-border: #97C459;
+    --c-green-text: #27500A;
+    --c-amber: #854F0B;
+    --c-amber-bg: #FAEEDA;
+    --c-red: #A32D2D;
+    --c-red-bg: #FCEBEB;
+    --font-d: 'Syne', sans-serif;
+    --font-m: 'JetBrains Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--c-bg);
+    font-family: var(--font-d);
+    color: var(--c-text);
+  }
+
+  #cr { height: 100vh; display: flex; flex-direction: column; }
+
+  /* HEADER */
+  .hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    background: var(--c-surface);
+    border-bottom: 0.5px solid var(--c-border);
+    flex-shrink: 0;
+  }
+
+  .logo-row { display: flex; align-items: center; gap: 12px; }
+
+  .logo-box {
+    width: 32px; height: 32px;
+    border: 1.5px solid var(--c-blue);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-inner {
+    width: 13px; height: 13px;
+    border: 2px solid var(--c-blue);
+    border-radius: 2px;
+    position: relative;
+  }
+
+  .logo-inner::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    background: var(--c-blue);
+    border-radius: 1px;
+  }
+
+  .brand { display: flex; flex-direction: column; gap: 1px; }
+  .brand-n { font-size: 14px; font-weight: 700; letter-spacing: 0.1em; color: var(--c-text); }
+  .brand-s { font-size: 9px; letter-spacing: 0.08em; color: var(--c-muted); font-family: var(--font-m); }
+
+  .hdr-badges { display: flex; gap: 6px; }
+  .bdg {
+    font-family: var(--font-m);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 4px;
+    border: 0.5px solid;
+  }
+  .bdg-msk { color: var(--c-green-text); border-color: var(--c-green-border); background: var(--c-green-bg); }
+  .bdg-neu { color: var(--c-blue-text); border-color: var(--c-blue-border); background: var(--c-blue-bg); }
+
+  /* SCREENS */
+  .screen { display: none; flex: 1; overflow-y: auto; }
+  .screen.on { display: block; }
+  #s-sim.on { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* HOME */
+  .home-scroll { overflow-y: auto; flex: 1; }
+  .home-wrap { max-width: 600px; margin: 0 auto; padding: 44px 24px 32px; }
+
+  .kicker {
+    font-family: var(--font-m);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--c-blue);
+    margin-bottom: 16px;
+  }
+
+  .hero-h {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--c-text);
+    margin-bottom: 12px;
+  }
+
+  .hero-h span { color: var(--c-blue); }
+
+  .hero-p {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--c-muted);
+    max-width: 420px;
+    margin-bottom: 32px;
+  }
+
+  .tile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .tile {
+    background: var(--c-surface);
+    border: 0.5px solid var(--c-border);
+    border-radius: 12px;
+    padding: 22px 18px;
+    cursor: pointer;
+    transition: border-color 0.18s, background 0.18s;
+    text-align: left;
+  }
+
+  .tile:hover { border-color: var(--c-border-mid); background: #fafbfc; }
+
+  .tile-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    margin-bottom: 12px;
+  }
+
+  .tile.msk .tile-icon { background: var(--c-green-bg); color: var(--c-green-text); }
+  .tile.neu .tile-icon { background: var(--c-blue-bg); color: var(--c-blue-text); }
+  .tile.rnd .tile-icon { background: #F1EFE8; color: #444441; }
+
+  .tile-action {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    margin-bottom: 5px;
+    color: var(--c-muted);
+  }
+
+  .tile-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .tile.msk .tile-title { color: #27500A; }
+  .tile.neu .tile-title { color: var(--c-blue-text); }
+  .tile.rnd .tile-title { color: #2C2C2A; }
+
+  .tile-desc {
+    font-size: 12px;
+    color: var(--c-muted);
+    line-height: 1.5;
+  }
+
+  .tile-full { grid-column: 1 / -1; }
+
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 36px;
+    padding: 22px 24px;
+    border-top: 0.5px solid var(--c-border);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .stat { text-align: center; }
+  .stat-n { font-size: 20px; font-weight: 700; font-family: var(--font-m); color: var(--c-text); margin-bottom: 2px; }
+  .stat-l { font-size: 10px; color: var(--c-muted); letter-spacing: 0.07em; font-family: var(--font-m); }
+
+  /* SELECT */
+  .panel { padding: 24px; max-width: 600px; margin: 0 auto; }
+
+  .ph { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+
+  .bk-btn {
+    background: none;
+    border: 0.5px solid var(--c-border);
+    border-radius: 6px;
+    color: var(--c-muted);
+    cursor: pointer;
+    padding: 5px 9px;
+    font-size: 15px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .bk-btn:hover { color: var(--c-text); border-color: var(--c-border-mid); }
+
+  .pt { font-size: 17px; font-weight: 700; color: var(--c-text); }
+
+  .case-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .ci {
+    background: var(--c-surface);
+    border: 0.5px solid var(--c-border);
+    border-radius: 10px;
+    padding: 13px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ci:hover { background: #fafbfc; border-color: var(--c-border-mid); }
+
+  .ci-num { font-family: var(--font-m); font-size: 11px; color: var(--c-hint); min-width: 24px; }
+  .ci-name { font-size: 14px; font-weight: 500; color: var(--c-text); flex: 1; }
+  .ci-arr { color: var(--c-hint); font-size: 15px; }
+
+  /* SIM */
+  #s-sim { flex: 1; overflow: hidden; }
+
+  .sim-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    height: 100%;
+  }
+
+  .sim-sb {
+    border-right: 0.5px solid var(--c-border);
+    display: flex;
+    flex-direction: column;
+    background: var(--c-surface);
+    overflow: hidden;
+  }
+
+  .sb-top { padding: 16px 14px 12px; border-bottom: 0.5px solid var(--c-border); }
+  .pt-tag { font-family: var(--font-m); font-size: 9px; letter-spacing: 0.1em; color: var(--c-blue); margin-bottom: 6px; }
+  .pt-id { font-size: 14px; font-weight: 600; color: var(--c-text); margin-bottom: 3px; }
+  .pt-set { font-size: 11px; color: var(--c-muted); }
+
+  .vit-grid { padding: 12px 14px; border-bottom: 0.5px solid var(--c-border); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vl { font-family: var(--font-m); font-size: 9px; letter-spacing: 0.07em; color: var(--c-hint); margin-bottom: 2px; }
+  .vv { font-size: 12px; font-weight: 500; color: var(--c-text); }
+  .vv.alrt { color: var(--c-amber); }
+
+  .cl-area { flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .cl-title { font-family: var(--font-m); font-size: 9px; letter-spacing: 0.1em; color: var(--c-hint); margin-bottom: 8px; }
+
+  .ck { display: flex; align-items: center; gap: 7px; padding: 4px 0; font-size: 11px; color: var(--c-hint); transition: color 0.2s; }
+  .ck.done { color: var(--c-text); }
+  .ck-dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--c-border); flex-shrink: 0; transition: background 0.2s, border-color 0.2s; }
+  .ck.done .ck-dot { background: var(--c-green); border-color: var(--c-green); }
+
+  .end-btn {
+    margin: 12px 14px;
+    background: none;
+    border: 0.5px solid rgba(163,45,45,0.3);
+    border-radius: 7px;
+    color: var(--c-red);
+    padding: 9px;
+    cursor: pointer;
+    font-family: var(--font-d);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: background 0.15s;
+  }
+  .end-btn:hover { background: var(--c-red-bg); }
+
+  .sim-main { display: flex; flex-direction: column; overflow: hidden; background: var(--c-bg); }
+
+  .ch-hdr {
+    padding: 11px 18px;
+    border-bottom: 0.5px solid var(--c-border);
+    display: flex; align-items: center; gap: 8px;
+    background: var(--c-surface);
+    flex-shrink: 0;
+  }
+
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #3B6D11; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+  .ch-title { font-size: 13px; font-weight: 600; color: var(--c-text); }
+  .role-tag { margin-left: auto; font-family: var(--font-m); font-size: 10px; color: var(--c-muted); }
+
+  .chat-msgs {
+    flex: 1; overflow-y: auto; padding: 18px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .msg { display: flex; flex-direction: column; gap: 3px; max-width: 84%; }
+  .msg.patient { align-self: flex-start; }
+  .msg.student { align-self: flex-end; }
+  .msg.proctor { align-self: flex-start; max-width: 100%; }
+  .msg.system { align-self: center; max-width: 100%; }
+
+  .mr { font-family: var(--font-m); font-size: 9px; letter-spacing: 0.08em; }
+  .msg.patient .mr { color: var(--c-blue); }
+  .msg.student .mr { color: var(--c-green-text); text-align: right; }
+  .msg.proctor .mr { color: var(--c-amber); }
+  .msg.system .mr { color: var(--c-hint); text-align: center; }
+
+  .mb { padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+
+  .msg.patient .mb { background: var(--c-blue-bg); border: 0.5px solid var(--c-blue-border); color: var(--c-blue-text); border-top-left-radius: 3px; }
+  .msg.student .mb { background: var(--c-green-bg); border: 0.5px solid var(--c-green-border); color: var(--c-green-text); border-top-right-radius: 3px; }
+  .msg.proctor .mb { background: var(--c-amber-bg); border-left: 2px solid var(--c-amber); border-radius: 4px; color: var(--c-text); font-size: 12px; padding-left: 12px; }
+  .msg.system .mb { background: var(--c-surface); border: 0.5px solid var(--c-border); color: var(--c-muted); border-radius: 6px; font-size: 11px; text-align: center; padding: 6px 14px; }
+
+  .qa {
+    padding: 8px 18px;
+    border-top: 0.5px solid var(--c-border);
+    display: flex; gap: 5px; flex-wrap: wrap;
+    background: var(--c-surface);
+    flex-shrink: 0;
+  }
+  .qb {
+    background: var(--c-bg);
+    border: 0.5px solid var(--c-border);
+    border-radius: 14px;
+    color: var(--c-muted);
+    font-size: 11px;
+    padding: 4px 11px;
+    cursor: pointer;
+    font-family: var(--font-d);
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .qb:hover { color: var(--c-text); border-color: var(--c-border-mid); background: var(--c-surface); }
+
+  .inp-area {
+    padding: 12px 18px;
+    border-top: 0.5px solid var(--c-border);
+    display: flex; gap: 8px; align-items: flex-end;
+    background: var(--c-surface);
+    flex-shrink: 0;
+  }
+  .inp-wrap {
+    flex: 1; background: var(--c-bg);
+    border: 0.5px solid var(--c-border);
+    border-radius: 9px; overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .inp-wrap:focus-within { border-color: var(--c-blue-border); }
+
+  #mi {
+    width: 100%; background: transparent; border: none; outline: none;
+    color: var(--c-text); font-family: var(--font-d); font-size: 13px;
+    padding: 10px 13px; resize: none; min-height: 40px; max-height: 110px; line-height: 1.5;
+  }
+  #mi::placeholder { color: var(--c-hint); }
+
+  .snd-btn {
+    width: 40px; height: 40px; background: var(--c-blue); border: none; border-radius: 7px;
+    color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0; transition: opacity 0.15s;
+  }
+  .snd-btn:hover { opacity: 0.85; }
+
+  /* GRADE */
+  .gp { padding: 24px; max-width: 600px; margin: 0 auto; }
+  .gh { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+
+  .score-box {
+    background: var(--c-surface); border: 0.5px solid var(--c-border);
+    border-radius: 12px; padding: 22px; margin-bottom: 16px; text-align: center;
+  }
+  .score-n { font-size: 50px; font-weight: 700; font-family: var(--font-m); line-height: 1; margin-bottom: 5px; }
+  .score-l { font-size: 10px; letter-spacing: 0.1em; color: var(--c-muted); font-family: var(--font-m); }
+
+  .dom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .dom-card { background: var(--c-surface); border: 0.5px solid var(--c-border); border-radius: 9px; padding: 12px 14px; }
+  .dom-n { font-size: 10px; font-family: var(--font-m); letter-spacing: 0.07em; color: var(--c-muted); margin-bottom: 5px; }
+  .dom-bw { height: 3px; background: #f0f0f0; border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
+  .dom-b { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .dom-v { font-size: 15px; font-weight: 600; font-family: var(--font-m); }
+
+  .fb-sec { margin-bottom: 14px; }
+  .fb-t { font-family: var(--font-m); font-size: 9px; letter-spacing: 0.12em; color: var(--c-hint); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 0.5px solid var(--c-border); }
+  .fbi { display: flex; gap: 8px; padding: 7px 0; border-bottom: 0.5px solid var(--c-border); font-size: 12px; line-height: 1.5; color: var(--c-text); }
+  .fbi-ic { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+
+  .act-row { display: flex; gap: 8px; margin-top: 20px; margin-bottom: 32px; }
+  .act-btn { flex: 1; padding: 11px; border-radius: 7px; font-family: var(--font-d); font-size: 13px; font-weight: 600; cursor: pointer; letter-spacing: 0.02em; transition: opacity 0.15s; }
+  .act-btn.pri { background: var(--c-blue); border: none; color: #fff; }
+  .act-btn.sec { background: none; border: 0.5px solid var(--c-border); color: var(--c-muted); }
+  .act-btn:hover { opacity: 0.82; }
+
+  .typ { display: none; align-self: flex-start; gap: 4px; padding: 10px 14px; background: var(--c-blue-bg); border: 0.5px solid var(--c-blue-border); border-radius: 10px; border-top-left-radius: 3px; }
+  .typ.vis { display: flex; }
+  .typ span { width: 5px; height: 5px; border-radius: 50%; background: var(--c-blue); animation: bounce 1.2s infinite; }
+  .typ span:nth-child(2){animation-delay:.15s} .typ span:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}
+
+  /* API KEY MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--c-surface);
+    border: 0.5px solid var(--c-border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 420px;
+    max-width: 90vw;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--c-text); }
+  .modal-sub { font-size: 13px; color: var(--c-muted); line-height: 1.5; margin-bottom: 20px; }
+  .modal label { font-size: 11px; font-family: var(--font-m); letter-spacing: 0.07em; color: var(--c-muted); display: block; margin-bottom: 6px; }
+  .modal input {
+    width: 100%; padding: 10px 12px;
+    background: var(--c-bg); border: 0.5px solid var(--c-border);
+    border-radius: 7px; font-family: var(--font-m); font-size: 13px;
+    color: var(--c-text); outline: none; margin-bottom: 16px;
+  }
+  .modal input:focus { border-color: var(--c-blue-border); }
+  .modal-btn {
+    width: 100%; padding: 11px; background: var(--c-blue); border: none;
+    border-radius: 7px; color: #fff; font-family: var(--font-d); font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+  }
+  .modal-btn:hover { opacity: 0.85; }
+  .modal-note { font-size: 11px; color: var(--c-hint); margin-top: 10px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="cr">
+  <div class="hdr">
+    <div class="logo-row">
+      <div class="logo-box"><div class="logo-inner"></div></div>
+      <div class="brand">
+        <div class="brand-n">CHOSCE</div>
+        <div class="brand-s">UCSD PAE · OSCE SIMULATOR</div>
+      </div>
+    </div>
+    <div class="hdr-badges">
+      <span class="bdg bdg-msk">MSK</span>
+      <span class="bdg bdg-neu">NEURO</span>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="s-home" class="screen on">
+    <div class="home-wrap">
+      <div class="kicker">STANDARDIZED PATIENT ENCOUNTER</div>
+      <h1 class="hero-h">Practice like it's<br><span>the real thing.</span></h1>
+      <p class="hero-p">Select a curriculum module to begin a simulated OSCE encounter. Cases are drawn from your uploaded MSK and Neurology charts.</p>
+      <div class="tile-grid">
+        <div class="tile msk" onclick="startMod('MSK')">
+          <div class="tile-icon"><i class="ti ti-bone" aria-hidden="true"></i></div>
+          <div class="tile-action">Generate a</div>
+          <div class="tile-title">Musculoskeletal case</div>
+          <div class="tile-desc">Fractures, compartment syndrome, septic arthritis, neuromuscular emergencies, and more from MSK 2.0.</div>
+        </div>
+        <div class="tile neu" onclick="startMod('NEURO')">
+          <div class="tile-icon"><i class="ti ti-brain" aria-hidden="true"></i></div>
+          <div class="tile-action">Generate a</div>
+          <div class="tile-title">Neurology case</div>
+          <div class="tile-desc">Stroke, MS, meningitis, encephalopathy, demyelinating disorders, and more from Neuro 2.0.</div>
+        </div>
+        <div class="tile rnd tile-full" onclick="startMod('RANDOM')">
+          <div class="tile-icon"><i class="ti ti-shuffle" aria-hidden="true"></i></div>
+          <div class="tile-action">Generate a</div>
+          <div class="tile-title">Random case</div>
+          <div class="tile-desc">Surprise yourself — pulls from the full MSK and Neurology disease pool at random.</div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-n">2</div><div class="stat-l">MODULES</div></div>
+      <div class="stat"><div class="stat-n">30+</div><div class="stat-l">DISEASES</div></div>
+      <div class="stat"><div class="stat-n">OSCE</div><div class="stat-l">FORMAT</div></div>
+      <div class="stat"><div class="stat-n">AI</div><div class="stat-l">GRADED</div></div>
+    </div>
+  </div>
+
+  <!-- CASE SELECT -->
+  <div id="s-sel" class="screen">
+    <div class="panel">
+      <div class="ph">
+        <button class="bk-btn" onclick="show('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+        <div class="pt" id="sel-title">Choose a case</div>
+        <span class="bdg" id="sel-bdg" style="margin-left:auto;font-family:var(--font-m);font-size:10px;"></span>
+      </div>
+      <div class="case-list" id="case-list"></div>
+    </div>
+  </div>
+
+  <!-- SIMULATION -->
+  <div id="s-sim" class="screen">
+    <div class="sim-layout">
+      <div class="sim-sb">
+        <div class="sb-top">
+          <div class="pt-tag">STANDARDIZED PATIENT</div>
+          <div class="pt-id" id="pt-id">—</div>
+          <div class="pt-set" id="pt-set">—</div>
+        </div>
+        <div class="vit-grid" id="vit-grid"></div>
+        <div class="cl-area">
+          <div class="cl-title">PROGRESS TRACKER</div>
+          <div id="checklist"></div>
+        </div>
+        <button class="end-btn" onclick="endCase()">
+          <i class="ti ti-flag" aria-hidden="true"></i> End &amp; grade case
+        </button>
+      </div>
+      <div class="sim-main">
+        <div class="ch-hdr">
+          <div class="live-dot"></div>
+          <div class="ch-title">Live encounter</div>
+          <div class="role-tag">You → Standardized patient</div>
+        </div>
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="typ" id="typ"><span></span><span></span><span></span></div>
+        </div>
+        <div class="qa">
+          <button class="qb" onclick="qi('What brings you in today?')">Chief complaint</button>
+          <button class="qb" onclick="qi('Where exactly is the pain, and does it radiate?')">Pain location</button>
+          <button class="qb" onclick="qi('On a scale of 1–10, how severe is it?')">Severity</button>
+          <button class="qb" onclick="qi('When did this start and how has it changed?')">Onset/course</button>
+          <button class="qb" onclick="qi('I would like to perform a physical examination.')">Perform exam</button>
+          <button class="qb" onclick="qi('I would like to order labs and imaging.')">Order diagnostics</button>
+        </div>
+        <div class="inp-area">
+          <div class="inp-wrap">
+            <textarea id="mi" rows="1" placeholder="Speak to your patient or perform an exam..." onkeydown="hk(event)" oninput="ar(this)"></textarea>
+          </div>
+          <button class="snd-btn" onclick="send()"><i class="ti ti-send" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRADING -->
+  <div id="s-grade" class="screen">
+    <div class="gp">
+      <div class="gh">
+        <button class="bk-btn" onclick="show('home')"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+        <div class="pt">Case debrief</div>
+      </div>
+      <div class="score-box">
+        <div class="score-n" id="score-n">—</div>
+        <div class="score-l">OVERALL PERFORMANCE</div>
+      </div>
+      <div class="dom-grid" id="dom-grid"></div>
+      <div id="fb-content"></div>
+      <div class="act-row">
+        <button class="act-btn sec" onclick="show('home')">Back to home</button>
+        <button class="act-btn pri" onclick="startMod(window._lm||'RANDOM')">New case ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <div class="modal-title">Enter your Anthropic API key</div>
+    <div class="modal-sub">CHOSCE uses the Claude API to power the standardized patient and AI grading. Your key is stored only in your browser session and never sent anywhere except Anthropic.</div>
+    <label for="api-input">API KEY</label>
+    <input type="password" id="api-input" placeholder="sk-ant-..." autocomplete="off">
+    <button class="modal-btn" onclick="saveKey()">Start using CHOSCE</button>
+    <div class="modal-note">Get a key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--c-blue)">console.anthropic.com</a></div>
+  </div>
+</div>
+
+<script>
+  const CASES = {
+    MSK:[
+      {id:'m1',name:'Acute Compartment Syndrome',setting:'Emergency Department',age:'24M',vitals:{bp:'138/88',hr:'102',rr:'18',temp:'98.6°F',o2:'98%'}},
+      {id:'m2',name:'Rhabdomyolysis',setting:'Urgent Care',age:'32M',vitals:{bp:'122/78',hr:'96',rr:'16',temp:'99.1°F',o2:'99%'}},
+      {id:'m3',name:'Septic Arthritis',setting:'Emergency Department',age:'58F',vitals:{bp:'108/70',hr:'114',rr:'22',temp:'101.8°F',o2:'97%'}},
+      {id:'m4',name:'Cauda Equina Syndrome',setting:'Emergency Department',age:'45M',vitals:{bp:'130/84',hr:'88',rr:'16',temp:'98.4°F',o2:'99%'}},
+      {id:'m5',name:'Necrotizing Fasciitis',setting:'Emergency Department',age:'61M',vitals:{bp:'96/62',hr:'124',rr:'24',temp:'102.4°F',o2:'95%'}},
+      {id:'m6',name:'Spinal Epidural Abscess',setting:'Emergency Department',age:'50F',vitals:{bp:'118/74',hr:'108',rr:'20',temp:'101.2°F',o2:'98%'}},
+      {id:'m7',name:'Myasthenia Gravis',setting:'Neurology Clinic',age:'38F',vitals:{bp:'124/80',hr:'78',rr:'14',temp:'98.2°F',o2:'98%'}},
+      {id:'m8',name:'Guillain-Barré Syndrome',setting:'Emergency Department',age:'42M',vitals:{bp:'128/82',hr:'92',rr:'18',temp:'98.8°F',o2:'97%'}},
+    ],
+    NEURO:[
+      {id:'n1',name:'Ischemic Stroke',setting:'Emergency Department',age:'68M',vitals:{bp:'178/104',hr:'88',rr:'18',temp:'98.6°F',o2:'96%'}},
+      {id:'n2',name:'Multiple Sclerosis',setting:'Neurology Clinic',age:'28F',vitals:{bp:'118/74',hr:'72',rr:'14',temp:'98.4°F',o2:'99%'}},
+      {id:'n3',name:'Subarachnoid Hemorrhage',setting:'Emergency Department',age:'52F',vitals:{bp:'188/110',hr:'96',rr:'20',temp:'99.0°F',o2:'97%'}},
+      {id:'n4',name:'Bacterial Meningitis',setting:'Emergency Department',age:'19M',vitals:{bp:'100/64',hr:'118',rr:'24',temp:'103.2°F',o2:'96%'}},
+      {id:'n5',name:'Wernicke Encephalopathy',setting:'Emergency Department',age:'48M',vitals:{bp:'104/66',hr:'106',rr:'18',temp:'98.8°F',o2:'98%'}},
+      {id:'n6',name:'Parkinson Disease',setting:'Neurology Clinic',age:'72M',vitals:{bp:'126/80',hr:'68',rr:'14',temp:'98.2°F',o2:'99%'}},
+      {id:'n7',name:'Temporal Arteritis / GCA',setting:'Urgent Care',age:'66F',vitals:{bp:'144/90',hr:'82',rr:'16',temp:'99.4°F',o2:'99%'}},
+      {id:'n8',name:'Raised Intracranial Pressure',setting:'Emergency Department',age:'35M',vitals:{bp:'162/98',hr:'58',rr:'10',temp:'98.6°F',o2:'95%'}},
+    ]
+  };
+
+  const CL=['Chief complaint','HPI obtained','ROS reviewed','PMH/SH/FH','Physical exam','Diagnostics ordered','Assessment stated','Plan formulated'];
+  let S={screen:'home',mod:null,cas:null,msgs:[],checked:new Set()};
+  let API_KEY = sessionStorage.getItem('chosce_key') || '';
+  window._lm='RANDOM';
+
+  function init() {
+    if (!API_KEY) {
+      document.getElementById('api-modal').classList.remove('hidden');
+    } else {
+      document.getElementById('api-modal').classList.add('hidden');
+    }
+  }
+
+  function saveKey() {
+    const v = document.getElementById('api-input').value.trim();
+    if (!v.startsWith('sk-')) { alert('Please enter a valid Anthropic API key (starts with sk-ant-...).'); return; }
+    API_KEY = v;
+    sessionStorage.setItem('chosce_key', v);
+    document.getElementById('api-modal').classList.add('hidden');
+  }
+
+  function show(n){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+    document.getElementById('s-'+n).classList.add('on');
+    S.screen=n;
+  }
+
+  function startMod(mod){
+    window._lm=mod; S.mod=mod;
+    if(mod==='RANDOM'){
+      const all=[...CASES.MSK,...CASES.NEURO];
+      launch(all[Math.floor(Math.random()*all.length)]);
+      return;
+    }
+    const list=CASES[mod];
+    document.getElementById('sel-title').textContent=mod==='MSK'?'MSK cases':'Neurology cases';
+    const bdg=document.getElementById('sel-bdg');
+    bdg.textContent=mod+' 2.0';
+    bdg.className='bdg '+(mod==='MSK'?'bdg-msk':'bdg-neu');
+    document.getElementById('case-list').innerHTML=list.map((c,i)=>`
+      <div class="ci" onclick="launch(CASES['${mod}'][${i}])">
+        <span class="ci-num">${String(i+1).padStart(2,'0')}</span>
+        <span class="ci-name">${c.name}</span>
+        <i class="ti ti-chevron-right ci-arr" aria-hidden="true"></i>
+      </div>`).join('');
+    show('sel');
+  }
+
+  function launch(c){
+    S.cas=c; S.msgs=[]; S.checked=new Set();
+    document.getElementById('pt-id').textContent=c.age+' · '+c.name.split(' ')[0];
+    document.getElementById('pt-set').textContent=c.setting;
+    const vg=document.getElementById('vit-grid');
+    const aB=parseInt(c.vitals.bp)>160||parseInt(c.vitals.bp)<90;
+    const aH=parseInt(c.vitals.hr)>110||parseInt(c.vitals.hr)<55;
+    const aT=parseFloat(c.vitals.temp)>100.4;
+    vg.innerHTML=`
+      <div><div class="vl">BP</div><div class="vv ${aB?'alrt':''}">${c.vitals.bp}</div></div>
+      <div><div class="vl">HR</div><div class="vv ${aH?'alrt':''}">${c.vitals.hr}</div></div>
+      <div><div class="vl">RR</div><div class="vv">${c.vitals.rr}</div></div>
+      <div><div class="vl">TEMP</div><div class="vv ${aT?'alrt':''}">${c.vitals.temp}</div></div>
+      <div><div class="vl">SpO2</div><div class="vv">${c.vitals.o2}</div></div>`;
+    updCL(); show('sim');
+    const cm=document.getElementById('chat-msgs');
+    cm.innerHTML='<div class="typ vis" id="typ"><span></span><span></span><span></span></div>';
+    setTimeout(()=>{
+      addMsg('system','SYSTEM',`Case started — ${c.setting} · ${c.age}`);
+      addMsg('proctor','PROCTOR',`Your patient is a ${c.age} presenting to the ${c.setting}. Vitals are displayed. Please begin your encounter when ready.`);
+      callAI([{role:'user',content:`START_CASE: You are the standardized patient. Case: ${c.name}. Setting: ${c.setting}. Patient: ${c.age}. Give only a one-sentence opening chief complaint in plain layperson language. Do not reveal the diagnosis.`}]);
+    },350);
+  }
+
+  function updCL(){
+    document.getElementById('checklist').innerHTML=CL.map(i=>`
+      <div class="ck ${S.checked.has(i)?'done':''}">
+        <div class="ck-dot"></div><span>${i}</span>
+      </div>`).join('');
+  }
+
+  function detCL(t){
+    const l=t.toLowerCase();
+    if(l.includes('chief')||l.includes('brings you'))mark('Chief complaint');
+    if(l.includes('when')||l.includes('how long')||l.includes('start')||l.includes('pain')||l.includes('worse')||l.includes('better'))mark('HPI obtained');
+    if(l.includes('other symptoms')||l.includes('shortness')||l.includes('nausea')||l.includes('fever')||l.includes('review'))mark('ROS reviewed');
+    if(l.includes('past')||l.includes('medication')||l.includes('allerg')||l.includes('family')||l.includes('social')||l.includes('smoke'))mark('PMH/SH/FH');
+    if(l.includes('exam')||l.includes('listen')||l.includes('palpat')||l.includes('auscult')||l.includes('range of motion'))mark('Physical exam');
+    if(l.includes('lab')||l.includes('imaging')||l.includes('mri')||l.includes('ct')||l.includes('order')||l.includes('xray'))mark('Diagnostics ordered');
+    if(l.includes('diagnos')||l.includes('assessment')||l.includes('most likely')||l.includes('think'))mark('Assessment stated');
+    if(l.includes('plan')||l.includes('treat')||l.includes('admit')||l.includes('refer')||l.includes('manage'))mark('Plan formulated');
+  }
+
+  function mark(i){if(!S.checked.has(i)){S.checked.add(i);updCL();}}
+
+  function addMsg(type,role,text){
+    const t=document.getElementById('typ');
+    if(t)t.classList.remove('vis');
+    const cm=document.getElementById('chat-msgs');
+    const d=document.createElement('div');
+    d.className=`msg ${type}`;
+    d.innerHTML=`<div class="mr">${role}</div><div class="mb">${text}</div>`;
+    cm.insertBefore(d,t||null);
+    if(t)cm.appendChild(t);
+    cm.scrollTop=cm.scrollHeight;
+    S.msgs.push({type,role,text});
+  }
+
+  function showTyp(){
+    const t=document.getElementById('typ');
+    if(t){t.classList.add('vis');document.getElementById('chat-msgs').scrollTop=99999;}
+  }
+
+  async function callAI(messages){
+    showTyp();
+    const c=S.cas;
+    const sys=`You are running a PA school OSCE simulation. Case: ${c.name} (${c.age}, ${c.setting}).
+RULES: Play the standardized patient in layperson language. Only answer what is directly asked. Do not volunteer information. For physical exam requests give relevant findings. For diagnostics give results without naming the diagnosis. Never reveal the diagnosis. Keep responses under 80 words unless providing exam/lab results.`;
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages})
+      });
+      const d=await r.json();
+      if(d.error){addMsg('proctor','PROCTOR',`API error: ${d.error.message}`);return;}
+      const txt=d.content?.map(b=>b.text||'').join('')||"I'm not sure how to answer that.";
+      addMsg('patient','PATIENT',txt);
+    }catch(e){
+      addMsg('proctor','PROCTOR','Connection error — check your API key or network connection.');
+    }
+  }
+
+  function buildHist(){
+    return S.msgs.filter(m=>m.type==='student'||m.type==='patient').map(m=>({role:m.type==='student'?'user':'assistant',content:m.text}));
+  }
+
+  function send(){
+    const inp=document.getElementById('mi');
+    const t=inp.value.trim();
+    if(!t)return;
+    inp.value=''; inp.style.height='';
+    addMsg('student','YOU',t);
+    detCL(t);
+    callAI(buildHist());
+  }
+
+  function hk(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+  function ar(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,110)+'px';}
+  function qi(t){const i=document.getElementById('mi');i.value=t;i.focus();ar(i);}
+
+  async function endCase(){
+    show('grade');
+    document.getElementById('score-n').textContent='—';
+    document.getElementById('dom-grid').innerHTML='';
+    document.getElementById('fb-content').innerHTML='<div style="color:var(--c-muted);font-size:13px;padding:18px 0">Analyzing your encounter...</div>';
+    const tr=S.msgs.filter(m=>m.type==='student'||m.type==='patient').map(m=>`${m.type==='student'?'STUDENT':'PATIENT'}: ${m.text}`).join('\n');
+    const ck=CL.filter(i=>S.checked.has(i));
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',max_tokens:1000,
+          system:`You are a PA school OSCE evaluator. Score the student's encounter for case: ${S.cas.name}. Respond ONLY with valid JSON, no markdown.`,
+          messages:[{role:'user',content:`Transcript:\n${tr}\n\nChecklist done: ${ck.join(', ')}\n\nReturn JSON: {"overall":82,"domains":{"History Taking":85,"Physical Exam":70,"Clinical Reasoning":80,"Communication":90},"strengths":["s1","s2"],"improvements":["i1","i2"],"missed":["m1"],"diagnosis_accuracy":"Correct|Partial|Not reached"}`}]
+        })
+      });
+      const d=await r.json();
+      let raw=d.content?.map(b=>b.text||'').join('')||'{}';
+      raw=raw.replace(/```json|```/g,'').trim();
+      const sc=JSON.parse(raw);
+      const ov=sc.overall||0;
+      const col=ov>=80?'#3B6D11':ov>=60?'#854F0B':'#A32D2D';
+      document.getElementById('score-n').textContent=ov+'%';
+      document.getElementById('score-n').style.color=col;
+      document.getElementById('dom-grid').innerHTML=Object.entries(sc.domains||{}).map(([k,v])=>{
+        const dc=v>=80?'#3B6D11':v>=60?'#854F0B':'#A32D2D';
+        return `<div class="dom-card"><div class="dom-n">${k.toUpperCase()}</div><div class="dom-bw"><div class="dom-b" style="width:${v}%;background:${dc}"></div></div><div class="dom-v" style="color:${dc}">${v}%</div></div>`;
+      }).join('');
+      let fb='';
+      if(sc.diagnosis_accuracy){
+        const dc=sc.diagnosis_accuracy==='Correct'?'#27500A':sc.diagnosis_accuracy==='Partial'?'#854F0B':'#A32D2D';
+        const bg=sc.diagnosis_accuracy==='Correct'?'#EAF3DE':sc.diagnosis_accuracy==='Partial'?'#FAEEDA':'#FCEBEB';
+        fb+=`<div style="margin-bottom:14px;padding:10px 14px;background:${bg};border:0.5px solid var(--c-border);border-radius:8px;display:flex;align-items:center;gap:10px;"><span style="font-size:10px;font-family:var(--font-m);color:var(--c-muted)">DIAGNOSIS</span><span style="margin-left:auto;font-size:13px;font-weight:600;color:${dc}">${sc.diagnosis_accuracy}</span></div>`;
+      }
+      if(sc.strengths?.length) fb+=`<div class="fb-sec"><div class="fb-t">STRENGTHS</div>${sc.strengths.map(s=>`<div class="fbi"><span class="fbi-ic" style="color:#3B6D11"><i class="ti ti-circle-check" aria-hidden="true"></i></span><span>${s}</span></div>`).join('')}</div>`;
+      if(sc.improvements?.length) fb+=`<div class="fb-sec"><div class="fb-t">AREAS FOR IMPROVEMENT</div>${sc.improvements.map(s=>`<div class="fbi"><span class="fbi-ic" style="color:#854F0B"><i class="ti ti-alert-triangle" aria-hidden="true"></i></span><span>${s}</span></div>`).join('')}</div>`;
+      if(sc.missed?.length) fb+=`<div class="fb-sec"><div class="fb-t">MISSED ELEMENTS</div>${sc.missed.map(s=>`<div class="fbi"><span class="fbi-ic" style="color:#A32D2D"><i class="ti ti-x" aria-hidden="true"></i></span><span>${s}</span></div>`).join('')}</div>`;
+      document.getElementById('fb-content').innerHTML=fb;
+    }catch(e){
+      document.getElementById('fb-content').innerHTML='<div style="color:var(--c-muted);font-size:13px;padding:18px 0">Could not load results. Please check your connection.</div>';
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
